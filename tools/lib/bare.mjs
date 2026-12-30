@@ -1,0 +1,12 @@
+// The real game in Node, without a browser, a window or the graphics card: a renderer that draws nothing, and a lake read from a formula.
+import './stage.mjs'; import './scans.mjs'; import fs from 'node:fs';
+import * as THREE from 'three';
+// .work/lake.json holds the real lake and the real bumps (tools/lake.mjs). Without it a formula stands in.
+const real = fs.existsSync('.work/lake.json') ? JSON.parse(fs.readFileSync('.work/lake.json')) : null;
+export function bareRenderer() { return { autoClear: false, info: { reset() {} }, setRenderTarget() {}, render() {}, clear() {}, setClearColor() {}, readRenderTargetPixels(rt, x, y, w, h, px) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; if (real) px[k] = (w === 160 ? real.lake : real.shape)[j * w + i]; else if (w === 160) { const X = (i / w * 2 - 1) * 19, Z = (j / h * 2 - 1) * 19, d = 1 - Math.hypot((X + 1.0) / 6.6, (Z + 1.9) / 3.3); px[k] = d > 0 ? .42 * (1 - Math.exp(-d * 9)) : 0; } else { const a = i / w * 6.283, b = (j / h - .5) * 3.1416; px[k] = .05 * Math.sin(a * 3) * Math.cos(b * 2) + .02 * Math.sin(a * 7 + b * 5); } } } }; }
+export function bareSound() { const log = []; return { log, now: 0, play(n, o = {}) { if (log.length < 20000) log.push({ n, t: this.now, ...o }); }, loop() {}, hush() {} }; }
+export async function bareGame() {
+  globalThis.document ??= undefined; const { G, shared } = await import('../../src/core/gl.js'), V3 = (...v) => new THREE.Vector3(...v), four = () => [0, 1, 2, 3].map(() => new THREE.Vector4());
+  for (const [n, v] of [['uPV', new THREE.Matrix4()], ['uPVp', new THREE.Matrix4()], ['uPlateM', new THREE.Matrix4()], ['uPlateMp', new THREE.Matrix4()], ['uEye', V3()], ['uFloor', 0], ['uScreen', new THREE.Vector2()], ['uHalf', new THREE.Vector2()], ['tRefl', null], ['tSeen', null], ['uBall', new THREE.Vector4()], ['uTime', 0], ['uMid', V3()], ['uWarn', four()], ['uWarnD', four()], ['uTint', V3(1, 1, 1)], ['uLure', new THREE.Vector4()], ['uSunCol', V3(1, 1, 1)], ['uFill', .39], ['uSun', V3(0, 1, 0)]]) shared(n, v);
+  const { Game } = await import('../../src/game/game.js'); const cam = new THREE.PerspectiveCamera(50, 16 / 9, .8, 900), sound = bareSound(), view = { r: bareRenderer(), cam, mid: V3(), glaze: 0, parts: {}, pre: [], add(n, mesh) { return this.parts[n] = { mesh }; }, render() {}, focus: 10 }; void G; return { game: new Game(view, sound), sound, cam, THREE };
+}

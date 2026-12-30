@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>The last meatball</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #efe6d8; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  /* everything on the plate is measured in centimetres of the table: the picture from above shows 88 of them along the longer side of the screen */
+  :root { --cm: calc(max(100vw, 100vh) / 88); --ink: #4b1a0c; }
+  #veil { position: fixed; z-index: 4; inset: 0; background: #d9b98a url(./assets/loading-first.webp) center / cover no-repeat; transition: opacity .45s; pointer-events: none; overflow: hidden; }
+  #veil video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; transform: translateZ(0); }
+  #veil.gone { opacity: 0; }
+  /* the name of the game: small and quiet in the plate while the ring closes, large when the plate has become the menu */
+  #name { position: fixed; z-index: 5; left: 50%; top: 50%; margin: 0; width: 24em; text-align: center; font: 400 calc(var(--cm) * 4.3)/.94 Georgia, "Times New Roman", serif; letter-spacing: -.022em; color: var(--ink); mix-blend-mode: multiply; transform: translate(-50%, -50%) scale(.36); opacity: .82; transition: transform .8s cubic-bezier(.3, 0, .1, 1), opacity .5s; pointer-events: none; will-change: transform; }
+  .in-plate #name { transform: translate(-50%, calc(-50% - var(--cm) * 5.9)) scale(1); opacity: .95; }
+  #name.gone { opacity: 0; transform: translate(-50%, -50%) scale(1.5); transition: transform .5s ease-in, opacity .28s; }
+  .menu { position: fixed; z-index: 6; font-family: Georgia, "Times New Roman", serif; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+  .in-plate #plate-menu, .in-pause #pause-menu, .in-side #side-menu { opacity: 1; visibility: visible; transition: opacity .45s .12s, visibility 0s; }
+  .menu h2 { font-weight: 400; margin: 0 0 .5em; font-size: min(6.4vh, 9vw); line-height: 1.1; }
+  .menu nav { display: flex; flex-direction: column; }
+  .menu .it { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: .24em 0; text-align: left; cursor: pointer; display: flex; align-items: baseline; outline: none; opacity: .62; transition: opacity .15s, transform .18s cubic-bezier(.2, 1.6, .4, 1); -webkit-tap-highlight-color: transparent; }
+  .menu .it.on { opacity: 1; }
+  .menu .it small { font-size: .66em; margin-left: .7em; opacity: .8; }
+  .menu .it.set .t { text-decoration: underline; text-decoration-thickness: .055em; text-underline-offset: .2em; }
+  .drop { flex: none; align-self: center; width: .44em; height: .40em; margin: 0 .55em 0 0; border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%; background: radial-gradient(circle at 34% 28%, #ffd9c4 0 7%, #d8391a 15%, #a81c08 62%, #7c1204); box-shadow: 0 .07em .10em rgba(40, 10, 0, .5); transform: scale(0); transition: transform .16s cubic-bezier(.2, 1.9, .4, 1); }
+  .menu .on .drop { transform: scale(1); }
+  #plate-menu { left: 50%; top: 50%; transform: translate(-50%, calc(var(--cm) * -.9)); width: calc(var(--cm) * 21); color: var(--ink); font-size: calc(var(--cm) * 1.72); }
+  #plate-menu nav { align-items: center; } #plate-menu .it { padding: .20em .3em; line-height: 1.05; } #plate-menu .drop { opacity: 0; } /* here the drop is a real one, on the china */
+  #pause-menu { inset: 0 auto 0 0; width: min(46vw, 640px); padding: 0 6vw; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; color: #fff8ec; font-size: clamp(18px, 3.1vh, 34px); text-shadow: 0 1px 12px rgba(20, 8, 2, .6); background: linear-gradient(90deg, rgba(34, 17, 6, .66), rgba(34, 17, 6, .34) 60%, transparent); }
+  #side-menu { inset: 0 0 0 auto; width: 28vw; padding: 0 1.5vw 0 2vw; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; color: #fff8ec; font-size: clamp(16px, 2.8vh, 32px); text-shadow: 0 1px 12px rgba(20, 8, 2, .7); background: linear-gradient(270deg, rgba(34, 17, 6, .80), rgba(34, 17, 6, .62) 70%, transparent); }
+  #side-menu h2, #pause-menu h2 { font-size: 1.9em; margin-bottom: .45em; } .words { display: grid; grid-template-columns: auto 1fr; gap: .35em 1.1em; margin: 0 0 1em; line-height: 1.3; font-size: .86em; } .words b { font-weight: 400; } .words span { opacity: .75; }
+  @media (max-aspect-ratio: 1/1) { #pause-menu { width: 100vw; background: rgba(34, 17, 6, .5); font-size: 25px; padding: 0 11vw; } #side-menu { width: 100vw; inset: auto 0 0 0; padding: 8vh 11vw max(5vh, env(safe-area-inset-bottom)); font-size: 22px; background: linear-gradient(0deg, rgba(34, 17, 6, .92) 70%, transparent); } #plate-menu { font-size: calc(var(--cm) * 2.05); width: calc(var(--cm) * 26); transform: translate(-50%, calc(var(--cm) * -2.2)); } #plate-menu .it { padding: .34em .5em; } .in-plate #name { transform: translate(-50%, calc(-50% - var(--cm) * 8.2)) scale(.92); } }
+  #stop { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); width: 46px; height: 46px; border: 0; padding: 0; background: none; display: none; opacity: .75; cursor: pointer; } #stop::before, #stop::after { content: ""; position: absolute; top: 13px; width: 5px; height: 20px; border-radius: 2px; background: #fff8ec; box-shadow: 0 1px 5px rgba(40, 14, 2, .7); } #stop::before { left: 15px; } #stop::after { right: 15px; } .touch.playing #stop { display: block; }
+  #dim { position: fixed; z-index: 7; inset: 0; background: #1a0c05; opacity: 0; pointer-events: none; transition: opacity .42s; } #dim.on { opacity: 1; transition: opacity .24s; }
+  #fps { position: fixed; left: 12px; top: 10px; font: 400 14px/1 Georgia, serif; color: #fff8ec; text-shadow: 0 1px 4px rgba(30, 10, 0, .9); opacity: .85; display: none; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { #name, .menu, .menu .it, .drop { transition-duration: .01s; } }
+  #hint { position: fixed; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); text-align: center; font: 400 17px/1.4 Georgia, "Times New Roman", serif; color: #fff8ec; text-shadow: 0 1px 6px rgba(60, 20, 5, .75); opacity: 0; transition: opacity .8s; pointer-events: none; }
+  #card { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; color: #fff8ec; font-family: Georgia, "Times New Roman", serif; text-shadow: 0 2px 22px rgba(20, 8, 2, .55); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 0 4vh max(8vw, env(safe-area-inset-left)); }
+  #card.on { opacity: 1; transition: opacity .6s; }
+  #card b { font-weight: 400; font-size: min(27vh, 38vw); line-height: .84; letter-spacing: -.045em; font-variant-numeric: lining-nums; }
+  #card i { font-style: normal; font-size: min(6.4vh, 9vw); line-height: 1.1; margin-top: .1em; }
+  #card small { font-size: min(2.9vh, 4.4vw); line-height: 1.5; opacity: .82; margin-top: 1.1em; white-space: pre-line; }
+  #card.end { justify-content: flex-end; padding-bottom: max(8vh, env(safe-area-inset-bottom)); }
+  #card.end b { font-size: min(17vh, 24vw); }
+  #save { position: fixed; right: max(6vw, 20px); bottom: max(8vh, 20px); font: 400 min(2.9vh, 17px)/1 Georgia, serif; color: #fff8ec; background: rgba(40, 22, 8, .34); border: 1px solid rgba(255, 248, 236, .55); border-radius: 99px; padding: .8em 1.4em; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .8s; }
+  #save.on { opacity: 1; pointer-events: auto; }
+  #save:focus-visible { outline: 3px solid #fff8ec; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div id="veil" role="status" aria-label="Dinner is being served"><video id="roll" muted playsinline autoplay preload="auto" tabindex="-1" src="./assets/loading.webm"></video></div>
+<canvas id="view" tabindex="0" aria-label="You are a meatball on a dinner table. Roll with WASD, the arrow keys, the mouse or a finger. Click to look around with the mouse, Escape to pause. Dodge the cutlery and get to the door. R starts a new dinner."></canvas>
+<div id="card" role="status" aria-live="polite"><b></b><i></i><small></small></div>
+<button id="save" type="button">Save the picture</button>
+<h1 id="name">The last<br>meatball</h1>
+<div id="plate-menu" class="menu"></div>
+<div id="pause-menu" class="menu"></div>
+<div id="side-menu" class="menu"></div>
+<button id="stop" type="button" aria-label="Pause"></button>
+<div id="fps"></div>
+<div id="dim"></div>
+<div id="hint">WASD to roll, the mouse to look around</div>
+<script type="module" src="./main.js"></script>
+<!-- star-toast: asks once, after 2 minutes of play, for a GitHub star -->
+<script>
+(function () {
+  var REPO = "https://github.com/StarKnightt/the-last-meatball";
+  var KEY = "starToast:the-last-meatball";
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get("hud") === "0" || q.has("bot") || q.has("record") || q.has("nostar")) return;
+    if (localStorage.getItem(KEY)) return;
+  } catch (e) {}
+  var waitStart = Date.now();
+  // only over the start menu or the pause, never while you roll or during the ending
+  function calm() { return !!document.querySelector(".in-plate, .in-pause"); }
+  function ready() {
+    return calm() && !document.pointerLockElement && !document.fullscreenElement && document.visibilityState === "visible";
+  }
+  function show() {
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    var el = document.createElement("div");
+    el.setAttribute("role", "status");
+    el.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;align-items:center;gap:10px;" +
+      "padding:10px 12px 10px 14px;border-radius:12px;background:rgba(20,20,24,.82);color:#fff;" +
+      "font:500 13px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);" +
+      "backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s;";
+    var txt = document.createElement("span");
+    txt.textContent = "enjoying it? a ⭐ on github helps a lot";
+    var a = document.createElement("a");
+    a.href = REPO; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "star";
+    a.style.cssText = "color:#111;background:#ffd84d;padding:4px 10px;border-radius:8px;text-decoration:none;font-weight:600;";
+    var x = document.createElement("button");
+    x.setAttribute("aria-label", "close");
+    x.textContent = "×";
+    x.style.cssText = "background:none;border:0;color:#bbb;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;min-height:0;";
+    function hide() { el.style.opacity = "0"; el.style.transform = "translateY(10px)"; setTimeout(function () { el.remove(); }, 450); }
+    x.onclick = hide; a.onclick = function () { setTimeout(hide, 300); };
+    el.appendChild(txt); el.appendChild(a); el.appendChild(x);
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.style.opacity = "1"; el.style.transform = "none"; });
+    setTimeout(hide, 15000);
+    var w = setInterval(function () { if (!el.isConnected) clearInterval(w); else if (!calm()) { clearInterval(w); hide(); } }, 200);
+  }
+  var t = setInterval(function () {
+    if (Date.now() - waitStart < 120000) return;
+    if (!ready()) return;
+    clearInterval(t); show();
+  }, 3000);
+})();
+</script>
+</body>
+</html>
