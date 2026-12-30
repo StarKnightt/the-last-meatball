@@ -6,7 +6,7 @@ with three.js.
 
 <p align="center">
   <a href="https://starknightt.github.io/the-last-meatball/"><img src="https://img.shields.io/badge/play_it-live-c8421f" alt="Play it live"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c8421f" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-non--commercial-c8421f" alt="Non-commercial license"></a>
   <a href="https://github.com/StarKnightt/the-last-meatball/stargazers"><img src="https://img.shields.io/github/stars/StarKnightt/the-last-meatball?style=flat&color=c8421f" alt="GitHub stars"></a>
 </p>
 
@@ -111,6 +111,6 @@ separate critics, new ones each time, judged the look and the play, worst things
 
 ## Licence
 
-The code is MIT, see [LICENSE](LICENSE). The scans and recordings stay CC0, see [CREDITS.md](CREDITS.md).
+Free to play, read, change and share, but not to sell: the game and its code are under the [PolyForm Noncommercial License 1.0.0](LICENSE). For anything commercial, ask me first: hi@prasen.dev. The scans and recordings stay CC0, see [CREDITS.md](CREDITS.md).
 
 Built by [Prasenjit Nayak](https://prasen.dev) ([@prasenx](https://x.com/prasenx)).

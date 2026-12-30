@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "You are the last meatball on the plate, and a giant fork is coming for you. three.js.",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
