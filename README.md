@@ -6,7 +6,6 @@ with three.js.
 
 <p align="center">
   <a href="https://starknightt.github.io/the-last-meatball/"><img src="https://img.shields.io/badge/play_it-live-c8421f" alt="Play it live"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-non--commercial-c8421f" alt="Non-commercial license"></a>
   <a href="https://github.com/StarKnightt/the-last-meatball/stargazers"><img src="https://img.shields.io/github/stars/StarKnightt/the-last-meatball?style=flat&color=c8421f" alt="GitHub stars"></a>
 </p>
 
